@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1b2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Lernplan 🩺</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a1628;
+    --surface: #0f2040;
+    --surface2: #152a52;
+    --accent: #4fc3f7;
+    --accent2: #f48fb1;
+    --accent3: #a5d6a7;
+    --accent4: #ffe082;
+    --text: #e8eaf6;
+    --text-muted: #7986cb;
+    --done: #2e7d32;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* Animated starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(79,195,247,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(244,143,177,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 70%, rgba(165,214,167,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 90%, rgba(255,224,130,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 60%, rgba(79,195,247,0.15) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10, 22, 40, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(79,195,247,0.15);
+    padding: 16px 20px 12px;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+
+  h1 span {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .progress-ring-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .progress-ring {
+    width: 52px;
+    height: 52px;
+    transform: rotate(-90deg);
+  }
+
+  .progress-ring circle {
+    fill: none;
+    stroke-width: 4;
+  }
+
+  .ring-bg { stroke: rgba(79,195,247,0.15); }
+  .ring-fill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .ring-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .progress-bar-wrap {
+    margin-top: 10px;
+    background: rgba(79,195,247,0.1);
+    border-radius: 99px;
+    height: 4px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.6s ease;
+  }
+
+  .progress-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Day tabs */
+  .day-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 12px 20px 0;
+    scrollbar-width: none;
+    position: relative;
+    z-index: 1;
+  }
+
+  .day-tabs::-webkit-scrollbar { display: none; }
+
+  .day-tab {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 99px;
+    border: 1px solid rgba(79,195,247,0.2);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .day-tab:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .day-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0a1628;
+    font-weight: 600;
+  }
+
+  .day-tab.completed {
+    border-color: var(--accent3);
+    color: var(--accent3);
+  }
+
+  .day-tab.completed.active {
+    background: var(--accent3);
+    color: #0a1628;
+  }
+
+  /* Main content */
+  .main {
+    padding: 16px 20px;
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .day-view { display: none; }
+  .day-view.active { display: block; }
+
+  .day-header {
+    margin-bottom: 16px;
+  }
+
+  .day-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .day-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: rgba(79,195,247,0.15);
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  .day-badge.weekend {
+    background: rgba(244,143,177,0.15);
+    color: var(--accent2);
+  }
+
+  .day-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: flex;
+    gap: 12px;
+  }
+
+  /* Session card */
+  .session-card {
+    background: var(--surface);
+    border: 1px solid rgba(79,195,247,0.1);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .session-card.done {
+    border-color: rgba(165,214,167,0.3);
+    background: rgba(46,125,50,0.1);
+  }
+
+  .session-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+
+  .session-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .session-info { flex: 1; min-width: 0; }
+
+  .session-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .session-card.done .session-title {
+    color: var(--accent3);
+  }
+
+  .session-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .check-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(79,195,247,0.3);
+    background: transparent;
+    color: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .session-card.done .check-btn {
+    border-color: var(--accent3);
+    background: var(--accent3);
+    color: #0a1628;
+  }
+
+  /* Topics expand */
+  .topics-list {
+    padding: 0 16px 14px 62px;
+    display: none;
+  }
+
+  .session-card.expanded .topics-list {
+    display: block;
+  }
+
+  .topic-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .topic-item:last-child { border-bottom: none; }
+
+  .topic-item:hover { color: var(--text); }
+
+  .topic-item.done {
+    color: var(--accent3);
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .topic-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(79,195,247,0.3);
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    transition: all 0.15s;
+    background: transparent;
+  }
+
+  .topic-item.done .topic-check {
+    background: var(--accent3);
+    border-color: var(--accent3);
+    color: #0a1628;
+  }
+
+  /* Add custom topic */
+  .add-topic-row {
+    display: flex;
+    gap: 8px;
+    padding: 8px 0 2px;
+  }
+
+  .add-topic-input {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    outline: none;
+  }
+
+  .add-topic-input::placeholder { color: rgba(121,134,203,0.5); }
+  .add-topic-input:focus { border-color: var(--accent); }
+
+  .add-topic-btn {
+    background: rgba(79,195,247,0.15);
+    border: 1px solid rgba(79,195,247,0.3);
+    border-radius: 8px;
+    color: var(--accent);
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .add-topic-btn:hover {
+    background: rgba(79,195,247,0.25);
+  }
+
+  /* Today highlight */
+  .today-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    background: var(--accent4);
+    color: #0a1628;
+    border-radius: 99px;
+    padding: 1px 7px;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    vertical-align: middle;
+    margin-left: 6px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Summary view */
+  .summary-section {
+    background: var(--surface);
+    border: 1px solid rgba(79,195,247,0.1);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .summary-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    background: rgba(10,22,40,0.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(79,195,247,0.1);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 0 12px;
+  }
+
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.65rem;
+    cursor: pointer;
+    padding: 4px 16px;
+    border-radius: 8px;
+    transition: color 0.2s;
+  }
+
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn span:first-child { font-size: 1.3rem; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 99px;
+    padding: 8px 18px;
+    font-size: 0.8rem;
+    color: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s;
+    z-index: 300;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Confetti burst */
+  @keyframes burst {
+    0% { transform: scale(0) rotate(0deg); opacity: 1; }
+    100% { transform: scale(2.5) rotate(180deg); opacity: 0; }
+  }
+
+  .burst {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.5rem;
+    animation: burst 0.6s ease-out forwards;
+    z-index: 999;
+  }
+
+  /* Collapse arrow */
+  .arrow {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .session-card.expanded .arrow { transform: rotate(180deg); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-view.active .session-card {
+    animation: fadeIn 0.25s ease both;
+  }
+
+  .day-view.active .session-card:nth-child(2) { animation-delay: 0.05s; }
+  .day-view.active .session-card:nth-child(3) { animation-delay: 0.1s; }
+  .day-view.active .session-card:nth-child(4) { animation-delay: 0.15s; }
+
+  /* Overview page */
+  #page-overview { display: none; padding: 16px 20px; position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+  #page-overview.active { display: block; }
+  #page-days { display: block; }
+
+  .overview-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .ov-day {
+    background: var(--surface);
+    border: 1px solid rgba(79,195,247,0.1);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .ov-day:hover { border-color: var(--accent); }
+  .ov-day.fully-done { border-color: rgba(165,214,167,0.4); }
+
+  .ov-day-name { font-weight: 600; font-size: 0.9rem; }
+  .ov-day-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+  .ov-day-time { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--accent); }
+  .ov-day-prog { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text-muted); text-align: right; }
+
+  .total-time {
+    background: rgba(79,195,247,0.05);
+    border: 1px solid rgba(79,195,247,0.15);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .total-label { font-size: 0.8rem; color: var(--text-muted); }
+  .total-value { font-family: 'DM Serif Display', serif; font-size: 1.5rem; color: var(--accent); }
+
+  h2.section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    color: var(--text-muted);
+    margin: 16px 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.7rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-top">
+    <div>
+      <h1>Lernplan 🩺 <span>KW 17 – April 2026</span></h1>
+    </div>
+    <div class="progress-ring-wrap">
+      <svg class="progress-ring" viewBox="0 0 52 52">
+        <circle class="ring-bg" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/>
+        <circle class="ring-fill" id="ringFill" cx="26" cy="26" r="22"
+          stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+      </svg>
+      <div class="ring-label" id="ringLabel">0%</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="progress-text" id="progressText">0 von 0 Themen abgeschlossen</div>
+
+  <div class="day-tabs" id="dayTabs"></div>
+</div>
+
+<!-- Main pages -->
+<div id="page-days">
+  <div class="main" id="mainContent"></div>
+</div>
+
+<div id="page-overview">
+  <h2 class="section-title">Wochenübersicht</h2>
+  <div class="total-time">
+    <span class="total-label">⏱ Gesamtlernzeit diese Woche</span>
+    <span class="total-value">7h 20min</span>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="navDays" onclick="showPage('days')">
+    <span>📅</span><span>Tage</span>
+  </button>
+  <button class="nav-btn" id="navOverview" onclick="showPage('overview')">
+    <span>📊</span><span>Übersicht</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const DAYS = [
+  {
+    id: 'di', name: 'Dienstag', short: 'Di 21', date: '21. April', mins: 40, isWeekend: false, isToday: true,
+    sessions: [
+      {
+        id: 'di1', icon: '🌸', color: '#f48fb1', title: 'Menstruationszyklus & Hormone',
+        mins: 40,
+        topics: [
+          '28-Tage-Zyklus & Phasen (Vorbereitungs-, Follikulär-, Ovulations-, Lutealphase)',
+          'Hormone: Östrogen, Progesteron, LH',
+          'Basaltemperaturkurve',
+          'Feststellung von Schwangerschaft (HCG, Symptome)',
+        ]
+      }
+    ]
+  },
+  {
+    id: 'mi', name: 'Mittwoch', short: 'Mi 22', date: '22. April', mins: 40, isWeekend: false, isToday: false,
+    sessions: [
+      {
+        id: 'mi1', icon: '🤱', color: '#ce93d8', title: 'Schwangerschaft: Frühentwicklung & Dating',
+        mins: 40,
+        topics: [
+          'Zygote → Morula → Blastocyst',
+          'Plazenta, Nabelschnur, Plazentaschranke',
+          'Naegele-Regel (Geburtstermin)',
+          'Schwangerschaftstrimester & juristische Fristen',
+          'Fetale Lebensfähigkeit (22–24 Wochen)',
+        ]
+      }
+    ]
+  },
+  {
+    id: 'do', name: 'Donnerstag', short: 'Do 23', date: '23. April', mins: 40, isWeekend: false, isToday: false,
+    sessions: [
+      {
+        id: 'do1', icon: '⚠️', color: '#ffb74d', title: 'Pathologische Schwangerschaft I',
+        mins: 40,
+        topics: [
+          'Abort: Typen (imminens, incipiens, incompletus, completus, missed)',
+          'Extrauterine Gravidität (Eileiterschwangerschaft)',
+          'Hyperemesis gravidarum',
+          'Gestationsdiabetes – Risiken & Therapie',
+          'Präeklampsie / HELLP-Syndrom',
+        ]
+      }
+    ]
+  },
+  {
+    id: 'fr', name: 'Freitag', short: 'Fr 24', date: '24. April', mins: 40, isWeekend: false, isToday: false,
+    sessions: [
+      {
+        id: 'fr1', icon: '🦠', color: '#80cbc4', title: 'Infektionen & Mehrlinge',
+        mins: 40,
+        topics: [
+          'TORCH-Infektionen: Syphilis, Toxoplasmose',
+          'TORCH: Varizellen, HIV, Hepatitis B, CMV, Herpes simplex',
+          'Zwillinge: monozygot vs. dizygot',
+          'Komplikationen & natürliche Geburt bei Zwillingen',
+          'Placenta praevia & Blasensprung',
+        ]
+      }
+    ]
+  },
+  {
+    id: 'sa', name: 'Samstag', short: 'Sa 25', date: '25. April', mins: 120, isWeekend: true, isToday: false,
+    sessions: [
+      {
+        id: 'sa1', icon: '🚼', color: '#4fc3f7', title: 'Geburt: Physiologie & Phasen',
+        mins: 60,
+        topics: [
+          'Beckenboden-Anatomie (Knochen, Beckenboden)',
+          'Wehen: Definition & Atemtechnik',
+          'Geburtsanzeichen (Latenz-, Eröffnungs-, Übergangs-, Austreibungsphase)',
+          'CTG (intrapartales Monitoring)',
+          'Dammschnitt (Episiotomie)',
+          'Übertragung >42+0 Wochen & Frühgeburt <37 Wochen',
+        ]
+      },
+      {
+        id: 'sa2', icon: '👶', color: '#a5d6a7', title: 'Neugeborenen-Assessment',
+        mins: 60,
+        topics: [
+          'Apgar-Score (Appearance, Pulse, Grimace, Activity, Respiration)',
+          'Messgrößen (Gewicht, Kopfumfang, Körperlänge)',
+          'Neugeborenenreflexe / Ballard-Score-Elemente',
+          'Neugeborenenikterus: Bilirubin & Phototherapie',
+          'Muttermilch vs. Kuhmilch – Zusammensetzung & Vorteile',
+          'Laktationsphysiologie',
+        ]
+      }
+    ]
+  },
+  {
+    id: 'so', name: 'Sonntag', short: 'So 26', date: '26. April', mins: 120, isWeekend: true, isToday: false,
+    sessions: [
+      {
+        id: 'so1', icon: '🩺', color: '#ef9a9a', title: 'Stoma-Pflege',
+        mins: 60,
+        topics: [
+          'Stoma – Definition, Typen (Gastro-, Entero-, Uro-, Tracheostoma)',
+          'Temporäres vs. permanentes Stoma; Endständig vs. Doppelläufig',
+          'Ileostoma: flüssiger Stuhl, Flüssigkeits-/Elektrolytverlust, B12',
+          'Kolostoma / Sigmoidostoma',
+          'Komplikationen: Hautreizung, Abszess, Stenose, Nekrose, Prolaps',
+          'Versorgungssysteme & Patientenedukation (Ernährung, Sport, Schwimmen)',
+        ]
+      },
+      {
+        id: 'so2', icon: '💊', color: '#ffe082', title: 'Allgemeine Pflege & Medizin',
+        mins: 60,
+        topics: [
+          'Prä-/intra-/postoperative Pflege',
+          'Applikationswege: oral, IV, IM, SC, ID, IO, intrathekal, rektal, transdermal, sublingual, vaginal, inhalativ…',
+          'Magensonden: Platzierung, Kontraindikationen, Lagekontrolle (pH, Röntgen)',
+          'Komplikationen: Aspiration, Fehllage, Perforation',
+          'Kolorektale Polypen – Beschreibung & Therapie',
+          'Körperliche Untersuchung: Inspektion, Auskultation, Palpation, Perkussion',
+        ]
+      }
+    ]
+  },
+  {
+    id: 'mo', name: 'Montag', short: 'Mo 27', date: '27. April', mins: 40, isWeekend: false, isToday: false,
+    sessions: [
+      {
+        id: 'mo1', icon: '⚖️', color: '#b0bec5', title: 'Rechtliches & Wiederholung',
+        mins: 40,
+        topics: [
+          'Sorgerecht: Personensorge & Alltagssorge',
+          'Elterliche Pflichten: Schutz, Erziehung, Namensgebung, Einwilligung',
+          'Wichtige Daten im Fallbeispiel (Anamnese, pflegerische Daten)',
+          '🔄 Wiederholung der schwierigsten Themen',
+        ]
+      }
+    ]
+  }
+];
+
+// ===== STATE =====
+const STATE_KEY = 'lernplan_v3';
+let state = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
+
+function saveState() {
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+
+function isSessionDone(sessionId) {
+  const sess = DAYS.flatMap(d => d.sessions).find(s => s.id === sessionId);
+  if (!sess) return false;
+  const done = state[sessionId + '_topics'] || {};
+  const custom = state[sessionId + '_custom'] || [];
+  const all = [...sess.topics, ...custom];
+  return all.length > 0 && all.every((_, i) => i < sess.topics.length ? done[i] : done['c' + (i - sess.topics.length)]);
+}
+
+function getAllTopics() {
+  let total = 0, done = 0;
+  for (const day of DAYS) {
+    for (const sess of day.sessions) {
+      const topicsDone = state[sess.id + '_topics'] || {};
+      const custom = state[sess.id + '_custom'] || [];
+      const all = sess.topics.length + custom.length;
+      total += all;
+      done += Object.values(topicsDone).filter(Boolean).length;
+    }
+  }
+  return { total, done };
+}
+
+// ===== RENDER =====
+let activeDay = 'di';
+let expandedSessions = {};
+
+function buildTabs() {
+  const tabs = document.getElementById('dayTabs');
+  tabs.innerHTML = DAYS.map(d => `
+    <button class="day-tab ${d.id === activeDay ? 'active' : ''} ${isDayComplete(d) ? 'completed' : ''}"
+      onclick="switchDay('${d.id}')">
+      ${d.short}${d.isToday ? ' ✦' : ''}
+    </button>
+  `).join('');
+}
+
+function isDayComplete(day) {
+  return day.sessions.every(s => isSessionDone(s.id));
+}
+
+function buildDays() {
+  const container = document.getElementById('mainContent');
+  container.innerHTML = DAYS.map(d => buildDayHTML(d)).join('');
+}
+
+function buildDayHTML(day) {
+  const isActive = day.id === activeDay;
+  return `<div class="day-view ${isActive ? 'active' : ''}" id="day-${day.id}">
+    <div class="day-header">
+      <div class="day-title">
+        ${day.name}${day.isToday ? '<span class="today-badge">HEUTE</span>' : ''}
+        <span class="day-badge ${day.isWeekend ? 'weekend' : ''}">${day.mins} min</span>
+      </div>
+      <div class="day-meta">
+        <span>📅 ${day.date}</span>
+        <span>${day.sessions.length} Session${day.sessions.length > 1 ? 's' : ''}</span>
+      </div>
+    </div>
+    ${day.sessions.map(s => buildSessionHTML(s)).join('')}
+  </div>`;
+}
+
+function buildSessionHTML(sess) {
+  const done = isSessionDone(sess.id);
+  const expanded = expandedSessions[sess.id];
+  const topicsDone = state[sess.id + '_topics'] || {};
+  const custom = state[sess.id + '_custom'] || [];
+
+  const allTopics = [...sess.topics.map((t, i) => ({ text: t, key: String(i), isDone: !!topicsDone[i] })),
+                     ...custom.map((t, i) => ({ text: t, key: 'c' + i, isDone: !!topicsDone['c' + i] }))];
+
+  const topicsHTML = allTopics.map(t => `
+    <div class="topic-item ${t.isDone ? 'done' : ''}" onclick="toggleTopic('${sess.id}','${t.key}')">
+      <div class="topic-check">${t.isDone ? '✓' : ''}</div>
+      <span>${t.text}</span>
+    </div>
+  `).join('');
+
+  return `<div class="session-card ${done ? 'done' : ''} ${expanded ? 'expanded' : ''}" id="sess-${sess.id}">
+    <div class="session-header" onclick="toggleExpand('${sess.id}')">
+      <div class="session-icon" style="background:${sess.color}22; font-size:1.2rem">${sess.icon}</div>
+      <div class="session-info">
+        <div class="session-title">${sess.title}</div>
+        <div class="session-time">⏱ ${sess.mins} min · ${allTopics.filter(t => t.isDone).length}/${allTopics.length} Themen</div>
+      </div>
+      <span class="arrow">▾</span>
+      <button class="check-btn" onclick="event.stopPropagation();markSessionDone('${sess.id}')">${done ? '✓' : ''}</button>
+    </div>
+    <div class="topics-list">
+      ${topicsHTML}
+      <div class="add-topic-row">
+        <input class="add-topic-input" id="input-${sess.id}" placeholder="+ Eigenes Thema hinzufügen…" 
+               onkeydown="if(event.key==='Enter')addCustomTopic('${sess.id}')">
+        <button class="add-topic-btn" onclick="addCustomTopic('${sess.id}')">+</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleExpand(sessId) {
+  expandedSessions[sessId] = !expandedSessions[sessId];
+  render();
+}
+
+function toggleTopic(sessId, key) {
+  if (!state[sessId + '_topics']) state[sessId + '_topics'] = {};
+  const k = isNaN(key) ? key : Number(key);
+  state[sessId + '_topics'][k] = !state[sessId + '_topics'][k];
+  saveState();
+  render();
+}
+
+function markSessionDone(sessId) {
+  const sess = DAYS.flatMap(d => d.sessions).find(s => s.id === sessId);
+  if (!sess) return;
+  const custom = state[sessId + '_custom'] || [];
+  const allDone = isSessionDone(sessId);
+  if (!state[sessId + '_topics']) state[sessId + '_topics'] = {};
+  sess.topics.forEach((_, i) => state[sessId + '_topics'][i] = !allDone);
+  custom.forEach((_, i) => state[sessId + '_topics']['c' + i] = !allDone);
+  if (!allDone) burst();
+  saveState();
+  render();
+}
+
+function addCustomTopic(sessId) {
+  const input = document.getElementById('input-' + sessId);
+  const val = input.value.trim();
+  if (!val) return;
+  if (!state[sessId + '_custom']) state[sessId + '_custom'] = [];
+  state[sessId + '_custom'].push(val);
+  input.value = '';
+  saveState();
+  render();
+  showToast('✨ Thema hinzugefügt');
+}
+
+function switchDay(id) {
+  activeDay = id;
+  render();
+  document.getElementById('mainContent').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showPage(page) {
+  document.getElementById('page-days').style.display = page === 'days' ? '' : 'none';
+  document.getElementById('page-overview').classList.toggle('active', page === 'overview');
+  document.getElementById('navDays').classList.toggle('active', page === 'days');
+  document.getElementById('navOverview').classList.toggle('active', page === 'overview');
+  if (page === 'overview') buildOverview();
+}
+
+function buildOverview() {
+  const grid = document.getElementById('overviewGrid');
+  grid.innerHTML = DAYS.map(d => {
+    const done = d.sessions.filter(s => isSessionDone(s.id)).length;
+    const total = d.sessions.length;
+    const fullyDone = done === total;
+    return `<div class="ov-day ${fullyDone ? 'fully-done' : ''}" onclick="showPage('days');switchDay('${d.id}')">
+      <div>
+        <div class="ov-day-name">${d.name}${d.isToday ? ' ✦' : ''}</div>
+        <div class="ov-day-sub">${d.date}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="ov-day-time">${d.mins >= 60 ? (d.mins/60) + 'h' : d.mins + 'min'}</div>
+        <div class="ov-day-prog">${done}/${total} Sessions ${fullyDone ? '✓' : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateProgress() {
+  const { total, done } = getAllTopics();
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const circ = 138.2;
+  document.getElementById('ringFill').style.strokeDashoffset = circ - (circ * pct / 100);
+  document.getElementById('ringLabel').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${done} von ${total} Themen abgeschlossen`;
+}
+
+function render() {
+  buildTabs();
+  buildDays();
+  updateProgress();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function burst() {
+  const emojis = ['🎉','✨','⭐','💫','🌟'];
+  for (let i = 0; i < 5; i++) {
+    const el = document.createElement('div');
+    el.className = 'burst';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = (20 + Math.random() * 60) + 'vw';
+    el.style.top = (20 + Math.random() * 50) + 'vh';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 700);
+  }
+  showToast('🎉 Session abgeschlossen!');
+}
+
+// Init
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(reg => console.log("[PWA] SW registered:", reg.scope))
+      .catch(err => console.warn("[PWA] SW failed:", err));
+  });
+}
+</script>
+</body>
+</html>
